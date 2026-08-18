@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0c12">
+<title>Tuition Week</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0c12;
+    --card:#14151d;
+    --card-border:#22232e;
+    --ink:#e9e9ee;
+    --ink-dim:#8a8c9a;
+    --today:#ffb454;
+    --today-2:#ff7a59;
+    --danger:#ff5c5c;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      radial-gradient(circle at 20% 0%, #14161f 0%, transparent 55%),
+      radial-gradient(circle at 100% 100%, #12141c 0%, transparent 50%),
+      var(--bg);
+    font-family:'Space Grotesk', system-ui, sans-serif;
+    color:var(--ink);
+    padding:24px 14px;
+  }
+
+  .widget{ width:100%; max-width:430px; }
+
+  .install-banner{
+    display:none;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    background:linear-gradient(135deg, rgba(255,180,84,0.14), rgba(255,122,89,0.08));
+    border:1px solid rgba(255,180,84,0.3);
+    border-radius:12px;
+    padding:10px 12px;
+    margin-bottom:14px;
+    font-size:12.5px;
+  }
+  .install-banner.show{ display:flex; }
+  .install-banner button{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:12px; font-weight:700;
+    color:#0b0c12;
+    background:linear-gradient(135deg, var(--today), var(--today-2));
+    border:none; padding:7px 14px; border-radius:100px; cursor:pointer;
+    white-space:nowrap;
+  }
+
+  header{
+    padding:4px 6px 16px;
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    border-bottom:1px solid var(--card-border);
+    margin-bottom:14px;
+    gap:10px;
+  }
+  .today-block{display:flex; flex-direction:column; gap:2px;}
+  .today-name{
+    font-family:'Kalam', cursive;
+    font-weight:700;
+    font-size:30px;
+    line-height:1;
+    letter-spacing:0.3px;
+  }
+  .today-date{ font-size:12.5px; color:var(--ink-dim); letter-spacing:0.3px; }
+
+  .header-right{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+  .clock{
+    font-size:20px; font-weight:600;
+    font-variant-numeric:tabular-nums;
+    color:var(--ink); letter-spacing:0.5px;
+  }
+
+  .edit-toggle{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:0.4px;
+    color:var(--ink-dim);
+    background:var(--card);
+    border:1px solid var(--card-border);
+    padding:5px 12px;
+    border-radius:100px;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .edit-toggle:hover{ color:var(--ink); border-color:#33343f; }
+  .edit-toggle.active{
+    color:#0b0c12;
+    background:linear-gradient(135deg, var(--today), var(--today-2));
+    border-color:transparent;
+  }
+
+  .week{ display:flex; flex-direction:column; gap:8px; }
+
+  .day-row{
+    position:relative;
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:14px;
+    padding:11px 14px;
+    transition:padding .25s ease;
+  }
+
+  .day-label{
+    font-family:'Kalam', cursive;
+    font-weight:700;
+    font-size:15px;
+    color:var(--ink-dim);
+    width:34px;
+    flex:0 0 auto;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    padding-top:4px;
+  }
+
+  .classes{ display:flex; flex-wrap:wrap; gap:7px 10px; flex:1 1 auto; align-items:center; }
+
+  .cls{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size:13px;
+    font-weight:500;
+    color:var(--ink);
+    background:rgba(255,255,255,0.03);
+    border:1px solid rgba(255,255,255,0.06);
+    padding:4px 9px 4px 7px;
+    border-radius:100px;
+    white-space:nowrap;
+  }
+  .cls.editable{ cursor:pointer; }
+  .cls.editable:hover{ border-color:rgba(255,180,84,0.4); }
+  .dot{ width:8px; height:8px; border-radius:50%; flex:0 0 auto; box-shadow:0 0 6px currentColor; }
+  .cls .time{ color:var(--ink-dim); font-size:12px; }
+  .remove-btn{
+    margin-left:2px;
+    width:15px; height:15px;
+    border-radius:50%;
+    border:none;
+    background:rgba(255,92,92,0.15);
+    color:var(--danger);
+    font-size:10px;
+    line-height:15px;
+    text-align:center;
+    cursor:pointer;
+    padding:0;
+    flex:0 0 auto;
+  }
+  .remove-btn:hover{ background:rgba(255,92,92,0.3); }
+
+  .add-btn{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--ink-dim);
+    background:transparent;
+    border:1.5px dashed var(--card-border);
+    padding:4px 10px;
+    border-radius:100px;
+    cursor:pointer;
+  }
+  .add-btn:hover{ color:var(--today); border-color:var(--today); }
+
+  .empty-row{ font-size:12.5px; color:var(--ink-dim); font-style:italic; }
+
+  .day-row.today{
+    padding:15px 16px;
+    border-color:transparent;
+    background:
+      linear-gradient(var(--card), var(--card)) padding-box,
+      linear-gradient(135deg, var(--today), var(--today-2)) border-box;
+    border:1.5px solid transparent;
+    box-shadow:0 0 0 1px rgba(255,180,84,0.08), 0 6px 24px -8px rgba(255,122,89,0.35);
+    animation:breathe 3.2s ease-in-out infinite;
+  }
+  .day-row.today .day-label{ color:var(--today); font-size:16px; }
+  .day-row.today::after{
+    content:'TODAY';
+    position:absolute; top:-8px; right:14px;
+    font-size:9.5px; font-weight:700; letter-spacing:1.4px;
+    color:#0b0c12;
+    background:linear-gradient(135deg, var(--today), var(--today-2));
+    padding:2px 8px; border-radius:100px;
+  }
+  @keyframes breathe{
+    0%,100%{ box-shadow:0 0 0 1px rgba(255,180,84,0.08), 0 6px 24px -8px rgba(255,122,89,0.35); }
+    50%{ box-shadow:0 0 0 1px rgba(255,180,84,0.18), 0 8px 30px -6px rgba(255,122,89,0.55); }
+  }
+
+  .cls.next{ background:rgba(255,180,84,0.1); border-color:rgba(255,180,84,0.35); }
+  .cls.next .dot{ animation:pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse{
+    0%,100%{ opacity:1; transform:scale(1); }
+    50%{ opacity:0.45; transform:scale(1.3); }
+  }
+  .cls.done{ opacity:0.35; }
+
+  .status-tag{
+    margin-left:auto; font-size:10.5px; color:var(--today);
+    font-weight:600; letter-spacing:0.3px; flex:0 0 auto; padding-top:5px;
+  }
+
+  .editor{
+    display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+    background:rgba(255,255,255,0.03);
+    border:1px solid rgba(255,180,84,0.3);
+    border-radius:12px;
+    padding:8px 10px;
+    width:100%;
+  }
+  .editor input[type="text"]{
+    width:84px;
+    font-family:'Space Grotesk', sans-serif;
+    font-size:13px;
+    background:#0f1017;
+    border:1px solid var(--card-border);
+    border-radius:8px;
+    color:var(--ink);
+    padding:5px 8px;
+  }
+  .editor input[type="time"]{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:13px;
+    background:#0f1017;
+    border:1px solid var(--card-border);
+    border-radius:8px;
+    color:var(--ink);
+    padding:4px 6px;
+  }
+  .editor input:focus{ outline:none; border-color:var(--today); }
+  .swatches{ display:flex; gap:5px; align-items:center; }
+  .swatch{
+    width:16px; height:16px; border-radius:50%;
+    border:2px solid transparent;
+    cursor:pointer; padding:0;
+  }
+  .swatch.selected{ border-color:#fff; box-shadow:0 0 0 1px #0b0c12; }
+  .editor-actions{ display:flex; gap:6px; margin-left:auto; }
+  .icon-btn{
+    width:26px; height:26px; border-radius:50%;
+    border:none; cursor:pointer; font-size:13px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .icon-btn.save{ background:rgba(74,222,128,0.15); color:#4ade80; }
+  .icon-btn.save:hover{ background:rgba(74,222,128,0.3); }
+  .icon-btn.cancel{ background:rgba(255,255,255,0.06); color:var(--ink-dim); }
+  .icon-btn.cancel:hover{ background:rgba(255,255,255,0.12); }
+  .icon-btn.delete{ background:rgba(255,92,92,0.12); color:var(--danger); font-size:11px; }
+  .icon-btn.delete:hover{ background:rgba(255,92,92,0.25); }
+
+  footer{
+    text-align:center; font-size:11px; color:var(--ink-dim);
+    margin-top:16px; letter-spacing:0.3px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .day-row.today{ animation:none; }
+    .cls.next .dot{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="widget">
+    <div class="install-banner" id="installBanner">
+      <span>Install this as an app on your phone</span>
+      <button id="installBtn">Install</button>
+    </div>
+
+    <header>
+      <div class="today-block">
+        <div class="today-name" id="todayName">—</div>
+        <div class="today-date" id="todayDate">—</div>
+      </div>
+      <div class="header-right">
+        <div class="clock" id="clock">--:--</div>
+        <button class="edit-toggle" id="editToggle">Edit</button>
+      </div>
+    </header>
+
+    <div class="week" id="week"></div>
+
+    <footer id="footerHint">updates automatically · today's class glows</footer>
+  </div>
+
+<script>
+  const STORAGE_KEY = 'tuition_schedule_v1';
+  const PALETTE = ['#3ddbc4','#ff5c5c','#f4c430','#e5e5ea','#9b6bff','#4ade80','#5aa9ff'];
+
+  const DEFAULT_SCHEDULE = [
+    [ {code:'Arb', minutes:16*60+30, color:'#3ddbc4'},
+      {code:'Saf', minutes:18*60+30, color:'#ff5c5c'} ],
+    [ {code:'Nws', minutes:17*60,    color:'#f4c430'},
+      {code:'Wsm', minutes:19*60,    color:'#e5e5ea'},
+      {code:'Wasf',minutes:20*60+30, color:'#9b6bff'} ],
+    [ {code:'Ans', minutes:15*60+30, color:'#4ade80'},
+      {code:'Arb', minutes:16*60+30, color:'#3ddbc4'},
+      {code:'Saf', minutes:18*60+30, color:'#ff5c5c'} ],
+    [ {code:'Nws', minutes:16*60+30, color:'#f4c430'},
+      {code:'Wsm', minutes:19*60,    color:'#e5e5ea'} ],
+    [ {code:'Ans', minutes:15*60+30, color:'#4ade80'},
+      {code:'Arb', minutes:16*60+30, color:'#3ddbc4'},
+      {code:'Saf', minutes:18*60+30, color:'#ff5c5c'} ],
+    [ {code:'Wasf',minutes:11*60,    color:'#9b6bff'},
+      {code:'Nws', minutes:14*60+30, color:'#f4c430'},
+      {code:'Ans', minutes:16*60+30, color:'#4ade80'},
+      {code:'Wsm', minutes:19*60,    color:'#e5e5ea'} ],
+    [ {code:'Wasf',minutes:11*60,    color:'#9b6bff'} ]
+  ];
+
+  let memoryFallback = null;
+
+  function loadSchedule(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw) return JSON.parse(raw);
+    }catch(e){}
+    return memoryFallback || JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
+  }
+  function saveSchedule(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(schedule)); }
+    catch(e){ memoryFallback = schedule; }
+  }
+
+  let schedule = loadSchedule();
+  let editMode = false;
+  let openEditor = null;
+
+  const dayShort = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const dayFull  = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+  const weekEl = document.getElementById('week');
+  const nameEl = document.getElementById('todayName');
+  const dateEl = document.getElementById('todayDate');
+  const clockEl = document.getElementById('clock');
+  const editToggle = document.getElementById('editToggle');
+  const footerHint = document.getElementById('footerHint');
+
+  function fmtClock(d){
+    let h = d.getHours(); const m = d.getMinutes();
+    const ampm = h >= 12 ? 'PM' : 'AM'; h = h % 12; if(h === 0) h = 12;
+    return h + ':' + String(m).padStart(2,'0') + ' ' + ampm;
+  }
+  function fmtDate(d){ return d.toLocaleDateString(undefined, { month:'long', day:'numeric', year:'numeric' }); }
+  function fmtLabel(minutes){
+    let h = Math.floor(minutes/60), m = minutes%60;
+    const ampm = h >= 12 ? 'PM' : 'AM'; h = h % 12; if(h === 0) h = 12;
+    return h + ':' + String(m).padStart(2,'0') + ' ' + ampm;
+  }
+  function toTimeInputValue(minutes){
+    const h = Math.floor(minutes/60), m = minutes%60;
+    return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+  }
+  function countdown(mins){
+    if(mins < 60) return 'in ' + mins + 'm';
+    const h = Math.floor(mins/60), m = mins%60;
+    return 'in ' + h + 'h' + (m ? ' ' + m + 'm' : '');
+  }
+  function updateClockOnly(){ clockEl.textContent = fmtClock(new Date()); }
+
+  function buildSwatches(selectedColor){
+    const wrap = document.createElement('div');
+    wrap.className = 'swatches';
+    PALETTE.forEach(c => {
+      const sw = document.createElement('button');
+      sw.type = 'button';
+      sw.className = 'swatch' + (c === selectedColor ? ' selected' : '');
+      sw.style.background = c;
+      sw.dataset.color = c;
+      sw.onclick = () => {
+        wrap.querySelectorAll('.swatch').forEach(s => s.classList.remove('selected'));
+        sw.classList.add('selected');
+      };
+      wrap.appendChild(sw);
+    });
+    return wrap;
+  }
+
+  function buildEditorForm(dayIdx, itemIdx){
+    const isNew = itemIdx === null;
+    const existing = isNew ? null : schedule[dayIdx][itemIdx];
+
+    const form = document.createElement('div');
+    form.className = 'editor';
+
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text'; nameInput.maxLength = 12; nameInput.placeholder = 'name';
+    nameInput.value = existing ? existing.code : '';
+
+    const timeInput = document.createElement('input');
+    timeInput.type = 'time';
+    timeInput.value = existing ? toTimeInputValue(existing.minutes) : '16:00';
+
+    const swatches = buildSwatches(existing ? existing.color : PALETTE[(schedule[dayIdx].length) % PALETTE.length]);
+
+    const actions = document.createElement('div');
+    actions.className = 'editor-actions';
+
+    if(!isNew){
+      const delBtn = document.createElement('button');
+      delBtn.className = 'icon-btn delete'; delBtn.textContent = '🗑'; delBtn.title = 'Delete';
+      delBtn.onclick = () => {
+        schedule[dayIdx].splice(itemIdx, 1);
+        saveSchedule(); openEditor = null; render();
+      };
+      actions.appendChild(delBtn);
+    }
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'icon-btn cancel'; cancelBtn.textContent = '✕'; cancelBtn.title = 'Cancel';
+    cancelBtn.onclick = () => { openEditor = null; render(); };
+
+    const saveBtn = document.createElement('button');
+    saveBtn.className = 'icon-btn save'; saveBtn.textContent = '✓'; saveBtn.title = 'Save';
+    saveBtn.onclick = () => {
+      const code = nameInput.value.trim();
+      if(!code || !timeInput.value) return;
+      const [hh, mm] = timeInput.value.split(':').map(Number);
+      const minutes = hh * 60 + mm;
+      const selectedSwatch = swatches.querySelector('.swatch.selected');
+      const color = selectedSwatch ? selectedSwatch.dataset.color : PALETTE[0];
+      const entry = { code, minutes, color };
+      if(isNew){ schedule[dayIdx].push(entry); }
+      else{ schedule[dayIdx][itemIdx] = entry; }
+      saveSchedule(); openEditor = null; render();
+    };
+
+    actions.appendChild(cancelBtn);
+    actions.appendChild(saveBtn);
+
+    form.appendChild(nameInput);
+    form.appendChild(timeInput);
+    form.appendChild(swatches);
+    form.appendChild(actions);
+    return form;
+  }
+
+  function render(){
+    const now = new Date();
+    const todayIdx = now.getDay();
+    const nowMinutes = now.getHours()*60 + now.getMinutes();
+
+    nameEl.textContent = dayFull[todayIdx];
+    dateEl.textContent = fmtDate(now);
+    clockEl.textContent = fmtClock(now);
+
+    editToggle.textContent = editMode ? 'Done' : 'Edit';
+    editToggle.classList.toggle('active', editMode);
+    footerHint.textContent = editMode
+      ? 'tap a class to rename or retime · + to add'
+      : "updates automatically · today's class glows";
+
+    const todaysSorted = [...schedule[todayIdx]].sort((a,b)=>a.minutes-b.minutes);
+    const upcoming = todaysSorted.filter(c => c.minutes >= nowMinutes);
+    const nextClass = upcoming[0] || null;
+
+    weekEl.innerHTML = '';
+
+    schedule.forEach((classes, dayIdx) => {
+      const row = document.createElement('div');
+      row.className = 'day-row' + (dayIdx === todayIdx ? ' today' : '');
+
+      const label = document.createElement('div');
+      label.className = 'day-label'; label.textContent = dayShort[dayIdx];
+      row.appendChild(label);
+
+      const list = document.createElement('div');
+      list.className = 'classes';
+
+      if(classes.length === 0 && !(openEditor && openEditor.dayIdx === dayIdx && openEditor.itemIdx === null)){
+        const empty = document.createElement('span');
+        empty.className = 'empty-row'; empty.textContent = 'No classes';
+        list.appendChild(empty);
+      }
+
+      classes.forEach((c, itemIdx) => {
+        const isEditingThis = openEditor && openEditor.dayIdx === dayIdx && openEditor.itemIdx === itemIdx;
+        if(isEditingThis){ list.appendChild(buildEditorForm(dayIdx, itemIdx)); return; }
+
+        const pill = document.createElement('span');
+        let pillClass = 'cls';
+        if(dayIdx === todayIdx){
+          if(nextClass && c.code === nextClass.code && c.minutes === nextClass.minutes) pillClass += ' next';
+          else if(c.minutes < nowMinutes) pillClass += ' done';
+        }
+        if(editMode) pillClass += ' editable';
+        pill.className = pillClass;
+        pill.innerHTML =
+          '<span class="dot" style="background:' + c.color + '; color:' + c.color + '"></span>' +
+          c.code + ' <span class="time">' + fmtLabel(c.minutes) + '</span>';
+
+        if(editMode){
+          pill.onclick = () => { openEditor = {dayIdx, itemIdx}; render(); };
+          const rm = document.createElement('button');
+          rm.className = 'remove-btn'; rm.textContent = '✕';
+          rm.onclick = (e) => {
+            e.stopPropagation();
+            schedule[dayIdx].splice(itemIdx, 1);
+            saveSchedule();
+            if(openEditor && openEditor.dayIdx === dayIdx) openEditor = null;
+            render();
+          };
+          pill.appendChild(rm);
+        }
+        list.appendChild(pill);
+      });
+
+      if(editMode){
+        if(openEditor && openEditor.dayIdx === dayIdx && openEditor.itemIdx === null){
+          list.appendChild(buildEditorForm(dayIdx, null));
+        }else{
+          const addBtn = document.createElement('button');
+          addBtn.className = 'add-btn'; addBtn.textContent = '+ Add';
+          addBtn.onclick = () => { openEditor = {dayIdx, itemIdx:null}; render(); };
+          list.appendChild(addBtn);
+        }
+      }
+
+      row.appendChild(list);
+
+      if(dayIdx === todayIdx && !editMode){
+        const tag = document.createElement('div');
+        tag.className = 'status-tag';
+        tag.textContent = nextClass ? countdown(nextClass.minutes - nowMinutes) : 'done for today';
+        row.appendChild(tag);
+      }
+
+      weekEl.appendChild(row);
+    });
+  }
+
+  editToggle.onclick = () => { editMode = !editMode; openEditor = null; render(); };
+
+  render();
+  setInterval(() => { if(editMode){ updateClockOnly(); } else { render(); } }, 30000);
+
+  // --- PWA install prompt (Android/Chrome) ---
+  let deferredPrompt;
+  const installBanner = document.getElementById('installBanner');
+  const installBtn = document.getElementById('installBtn');
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBanner.classList.add('show');
+  });
+  installBtn.onclick = async () => {
+    if(!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBanner.classList.remove('show');
+  };
+  window.addEventListener('appinstalled', () => {
+    installBanner.classList.remove('show');
+  });
+
+  // --- Service worker registration (enables offline + installability) ---
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
